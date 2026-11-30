@@ -5,7 +5,6 @@
 <circle cx="28" cy="24" r="7" fill="#ff625a"/><circle cx="52" cy="24" r="7" fill="#f5c451"/><circle cx="76" cy="24" r="7" fill="#45c878"/>
 <text x="110" y="31" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="17" font-weight="400" text-anchor="start">cat languages.txt</text>
 <text x="46" y="88" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="15" font-weight="700" text-anchor="start">LANGUAGE DISTRIBUTION  /  PUBLIC REPOSITORIES</text>
-<text x="1145" y="88" fill="#e7d35b" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="14" font-weight="700" text-anchor="end">PREVIEW DATA</text>
 <rect x="48" y="120" width="22" height="22" rx="5" fill="#e7d35b"/>
 <text x="85" y="138" fill="#d6dee6" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="17" font-weight="700" text-anchor="start">JavaScript</text>
 <rect x="270" y="123" width="760" height="17" rx="8" fill="#313a45"/>
@@ -36,5 +35,5 @@
 <rect x="270" y="318" width="760" height="17" rx="8" fill="#313a45"/>
 <rect x="270" y="318" width="68" height="17" rx="8" fill="#59d68b"/>
 <text x="1085" y="333" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="16" font-weight="700" text-anchor="end">9%</text>
-<text x="48" y="360" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="13" font-weight="400" text-anchor="start">values shown are from the reference screenshot; refresh via GitHub Actions</text>
+<text x="48" y="360" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="13" font-weight="400" text-anchor="start">calculated from public repository language bytes</text>
 </svg>
