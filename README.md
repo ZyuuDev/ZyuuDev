@@ -5,7 +5,7 @@
 <div align="center">
 
 ### Hi there, I'm **Arrasyd Nanda Fairuz** 👋
-**Fullstack Web Developer (Learner)** • **Backend / API Builder** • **Cybersecurity & AI Enthusiast**
+**Full-Stack Web Developer (Learner)** • **Backend / API Builder** • **Cybersecurity & AI Enthusiast**
 
 🎓 *Student at **SMK Negeri 1 Bantul** — Major in **Software Engineering (RPL)**.*  
 I build practical, end-to-end digital solutions: **UI → API → Database → Deployment**.
@@ -41,12 +41,12 @@ I build practical, end-to-end digital solutions: **UI → API → Database → D
 
 ---
 
-### `$ cat /about/profile.txt`
+### `$ cat ~/about/profile.txt`
 
 <div align="center">
 
-🎓 <b>Student at SMK N 1 Bantul</b> — Major in <b>Software Engineering (RPL)</b>  
-💡 Focus: <b>Fullstack Web Development</b>, <b>Backend Architecture</b>, and fundamentals of <b>Cybersecurity & AI</b>  
+🎓 <b>Student at SMK Negeri 1 Bantul</b> — Major in <b>Software Engineering (RPL)</b>  
+💡 Focus: <b>Full-Stack Web Development</b>, <b>Backend Architecture</b>, and fundamentals of <b>Cybersecurity & AI</b>  
 🧩 Enjoy building end-to-end applications: <b>UI</b> → <b>API</b> → <b>Database</b> → <b>Deployment</b>  
 📌 Work style: <b>fast learner</b>, <b>organized</b>, <b>consistent</b>, with strong interest in documentation and clean code  
 🧐 Fun fact: <b>I love chicken noodle soup (mie ayam)</b> 🍜
@@ -54,7 +54,7 @@ I build practical, end-to-end digital solutions: **UI → API → Database → D
 </div>
 
 #### 🔭 Current Learning Focus
-- 🔭 **Fullstack Mini-Projects:** Building portfolio projects with public repositories and well-structured READMEs
+- 🔭 **Full-Stack Mini-Projects:** Building portfolio projects with public repositories and well-structured READMEs
 - 🧠 **Backend Mastery:** Deepening skills in REST API design, JWT/OAuth authentication, and database optimization
 - 🛡️ **Cybersecurity:** Learning web application security fundamentals, OWASP Top 10, and vulnerability assessment
 - 🤖 **AI Engineering & IoT:** Exploring agentic workflows, RAG, and sensor integrations

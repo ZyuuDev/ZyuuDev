@@ -214,7 +214,13 @@ def make_languages_svg(languages, live):
     p.append(svg_text(46, 88, "LANGUAGE DISTRIBUTION  /  PUBLIC REPOSITORIES", 15, c["muted"], "700"))
     if not live.get("languages"):
         p.append(svg_text(1145, 88, "PREVIEW DATA", 14, c["yellow"], "700", "end"))
-    items = (sorted(languages.items(), key=lambda x: x[1], reverse=True)[:6] if live.get("languages") else list(languages.items())[:5])
+    if live.get("languages"):
+        non_other = sorted([(k, v) for k, v in languages.items() if k != "Other"], key=lambda x: x[1], reverse=True)
+        items = non_other[:5]
+        if "Other" in languages and languages["Other"] > 0:
+            items.append(("Other", languages["Other"]))
+    else:
+        items = list(languages.items())[:6]
     palette = [c["yellow"], c["cyan"], c["blue"], c["purple"], c["red"], c["green"]]
     max_bar = 760
     start_y = 135
@@ -288,7 +294,12 @@ def make_activity_svg(stats, days, live):
         y = 142 + i*52
         p.append(svg_text(x0, y-8, label, 12, c["muted"], "700"))
         p.append(svg_text(x0, y+18, value, 23, c["text"], "700"))
-    p.append(svg_text(48, 349, "preview grid is illustrative until the first successful GitHub Actions sync", 12, c["muted"]))
+    note = (
+        "synced from live GitHub contribution calendar  •  auto-refreshed every 2h"
+        if live.get("contributions")
+        else "preview grid is illustrative until the first successful GitHub Actions sync"
+    )
+    p.append(svg_text(48, 349, note, 12, c["muted"]))
     p.append('</svg>')
     (ASSETS / "activity.svg").write_text("\n".join(p), encoding="utf-8")
 
@@ -416,7 +427,7 @@ def torus_ascii(frame_index, cols=47, rows=25):
     return lines, screen
 
 
-def make_hero_gif(stats, live):
+def make_hero_gif(stats, live, avatar_img: Image.Image | None = None):
     W, H = 1200, 650
     frames = []
     bg = COLORS["bg"]
@@ -427,7 +438,8 @@ def make_hero_gif(stats, live):
     f_ascii_avatar = font(10)
     f_ascii_fallback = font(11)
 
-    avatar_img = fetch_github_avatar(stats.get("avatar_url"))
+    if avatar_img is None:
+        avatar_img = fetch_github_avatar(stats.get("avatar_url"))
     avatar_grid, avatar_ramp = (
         prepare_avatar_grid(avatar_img, cols=74, rows=42) if avatar_img else (None, "")
     )
@@ -508,8 +520,10 @@ def make_hero_gif(stats, live):
 
         # Right-side neofetch fields.
         rx = 635
-        d.text((rx, 113), "zyuudev@github", font=f_title, fill=c["blue"])
-        d.line((790, 128, 1150, 128), fill=c["dim"], width=1)
+        title_txt = "zyuudev@github"
+        d.text((rx, 113), title_txt, font=f_title, fill=c["blue"])
+        title_end = rx + d.textbbox((0, 0), title_txt, font=f_title)[2] + 14
+        d.line((title_end, 128, 1150, 128), fill=c["dim"], width=1)
         rows = [
             ("Name", "Arrasyd Nanda Fairuz"),
             ("Role", "Full-Stack Developer"),
@@ -518,32 +532,44 @@ def make_hero_gif(stats, live):
             ("Location", "Yogyakarta, Indonesia"),
         ]
         y = 150
+        dot_w = max(1, d.textbbox((0, 0), ".", font=f_small)[2])
         for label, value in rows:
-            d.text((rx, y), f"- {label}:", font=f_body, fill=c["blue"])
-            d.text((rx+160, y), "." * 17, font=f_small, fill=c["dim"])
-            # right align value
-            tw = d.textbbox((0,0), value, font=f_body)[2]
-            d.text((1150-tw, y), value, font=f_body, fill=c["text"])
+            lbl_txt = f"- {label}:"
+            d.text((rx, y), lbl_txt, font=f_body, fill=c["blue"])
+            lbl_end = rx + d.textbbox((0, 0), lbl_txt, font=f_body)[2]
+            tw = d.textbbox((0, 0), value, font=f_body)[2]
+            val_x = 1150 - tw
+            dots_start = max(rx + 150, lbl_end + 12)
+            dots_avail = val_x - dots_start - 12
+            if dots_avail >= dot_w * 3:
+                d.text((dots_start, y + 1), "." * int(dots_avail // dot_w), font=f_small, fill=c["dim"])
+            d.text((val_x, y), value, font=f_body, fill=c["text"])
             y += 25
 
         y += 7
-        d.text((rx, y), "- About", font=f_body, fill=c["blue"])
-        d.line((715, y+13, 1150, y+13), fill=c["dim"], width=1)
-        d.text((rx+2, y+27), "Building practical products,", font=f_body, fill=c["text"])
-        d.text((rx+2, y+51), "from ideas to deployment.", font=f_body, fill=c["text"])
+        about_hdr = "- About"
+        d.text((rx, y), about_hdr, font=f_body, fill=c["blue"])
+        about_end = rx + d.textbbox((0, 0), about_hdr, font=f_body)[2] + 14
+        d.line((about_end, y + 13, 1150, y + 13), fill=c["dim"], width=1)
+        d.text((rx + 2, y + 27), "Building practical products,", font=f_body, fill=c["text"])
+        d.text((rx + 2, y + 51), "from ideas to deployment.", font=f_body, fill=c["text"])
 
         y += 78
-        d.text((rx, y), "- Contact", font=f_body, fill=c["blue"])
-        d.line((725, y+13, 1150, y+13), fill=c["dim"], width=1)
+        contact_hdr = "- Contact"
+        d.text((rx, y), contact_hdr, font=f_body, fill=c["blue"])
+        contact_end = rx + d.textbbox((0, 0), contact_hdr, font=f_body)[2] + 14
+        d.line((contact_end, y + 13, 1150, y + 13), fill=c["dim"], width=1)
         for label, value in [("GitHub", "github.com/ZyuuDev"), ("Email", "zyuudev@gmail.com"), ("Instagram", "@nndaaaaxy_")]:
             y += 22
-            d.text((rx+2, y), f"{label}:", font=f_small, fill=c["blue"])
-            tw = d.textbbox((0,0), value, font=f_small)[2]
-            d.text((1150-tw, y), value, font=f_small, fill=c["text"])
+            d.text((rx + 2, y), f"{label}:", font=f_small, fill=c["blue"])
+            tw = d.textbbox((0, 0), value, font=f_small)[2]
+            d.text((1150 - tw, y), value, font=f_small, fill=c["text"])
 
         y += 32
-        d.text((rx, y), "- GitHub Stats", font=f_body, fill=c["blue"])
-        d.line((770, y+13, 1150, y+13), fill=c["dim"], width=1)
+        stats_hdr = "- GitHub Stats"
+        d.text((rx, y), stats_hdr, font=f_body, fill=c["blue"])
+        stats_end = rx + d.textbbox((0, 0), stats_hdr, font=f_body)[2] + 14
+        d.line((stats_end, y + 13, 1150, y + 13), fill=c["dim"], width=1)
         stat_rows = [
             ("Repos", stats.get("public_repos", 0), "Stars", stats.get("stars", 0)),
             ("Followers", stats.get("followers", 0), "Following", stats.get("following", 0)),
@@ -563,6 +589,75 @@ def make_hero_gif(stats, live):
     frames[0].save(ASSETS / "hero-terminal.gif", save_all=True, append_images=frames[1:], duration=frame_duration, loop=0, optimize=True, disposal=2)
 
 
+def make_ascii_orbit_gif(avatar_img: Image.Image | None = None):
+    """Render a compact 720x330 animated full-color ASCII avatar card (ascii-orbit.gif)."""
+    W, H = 720, 330
+    c = COLORS
+    f_title = font(13)
+    f_meta = font(12)
+    f_ascii = font(9)
+
+    if avatar_img is None:
+        avatar_img = fetch_github_avatar()
+    if avatar_img is None:
+        return
+
+    cols, rows = 46, 26
+    avatar_grid, avatar_ramp = prepare_avatar_grid(avatar_img, cols=cols, rows=rows)
+    max_idx = len(avatar_ramp) - 1
+    total_frames = 24
+    frames = []
+
+    char_w = 5.4
+    char_h = 9.0
+    art_w = cols * char_w
+    art_h = rows * char_h
+    start_x = (W - art_w) / 2.0
+    start_y = 46 + ((H - 68) - art_h) / 2.0
+
+    for frame_no in range(total_frames):
+        im = Image.new("RGB", (W, H), c["bg"])
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((2, 2, W - 3, H - 3), radius=14, fill=c["card"], outline=c["border"], width=2)
+        d.rounded_rectangle((3, 3, W - 3, 34), radius=12, fill=c["bar"])
+        d.rectangle((3, 20, W - 3, 34), fill=c["bar"])
+        for x, color in [(20, "#ff625a"), (38, "#f5c451"), (56, "#45c878")]:
+            d.ellipse((x - 5, 13, x + 5, 23), fill=color)
+        hdr = "zyuudev@github  /  ascii-avatar"
+        hdr_w = d.textbbox((0, 0), hdr, font=f_title)[2]
+        d.text(((W - hdr_w) / 2, 11), hdr, font=f_title, fill=c["muted"])
+
+        phase = frame_no / total_frames
+        scan_y = phase * (rows + 12) - 6.0
+        for ri, row in enumerate(avatar_grid):
+            dist = abs(ri - scan_y)
+            scan_boost = math.exp(-(dist * dist) / 5.5)
+            crt_row = 0.93 if (ri % 2 == 1) else 1.0
+            for ci, cell in enumerate(row):
+                if cell is None:
+                    continue
+                base_idx, r, g, b, lum = cell
+                if base_idx == 0 and scan_boost < 0.25:
+                    continue
+                shimmer = 1.0 + (0.09 * lum) * math.sin(2.0 * math.pi * phase + ci * 0.14 + ri * 0.2)
+                gain = crt_row * shimmer + 0.32 * scan_boost
+                rr = min(255, int(r * gain + 26 * scan_boost * (0.35 + lum)))
+                gg = min(255, int(g * gain + 34 * scan_boost * (0.35 + lum)))
+                bb = min(255, int(b * gain + 48 * scan_boost * (0.35 + lum)))
+                idx = min(max_idx, base_idx + 1) if (scan_boost > 0.45 and base_idx > 0) else base_idx
+                ch = avatar_ramp[idx]
+                if ch != " ":
+                    d.text((start_x + ci * char_w, start_y + ri * char_h), ch, font=f_ascii, fill=(rr, gg, bb))
+
+        d.text((18, H - 24), "[ rendering live github avatar ]", font=f_meta, fill=c["dim"])
+        loop_txt = f"LOOP  {frame_no + 1:02d}/{total_frames:02d}"
+        lw = d.textbbox((0, 0), loop_txt, font=f_meta)[2]
+        d.text((W - lw - 18, H - 24), loop_txt, font=f_meta, fill=c["dim"])
+        frames.append(im.convert("P", palette=Image.Palette.ADAPTIVE, colors=256))
+
+    frames[0].save(ASSETS / "ascii-orbit.gif", save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=True, disposal=2)
+
+
 def make_readme():
     readme = '''<p align="center">
   <img src="assets/hero-terminal.gif" width="100%" alt="Animated ASCII terminal profile for ZyuuDev" />
@@ -571,7 +666,7 @@ def make_readme():
 <div align="center">
 
 ### Hi there, I'm **Arrasyd Nanda Fairuz** 👋
-**Fullstack Web Developer (Learner)** • **Backend / API Builder** • **Cybersecurity & AI Enthusiast**
+**Full-Stack Web Developer (Learner)** • **Backend / API Builder** • **Cybersecurity & AI Enthusiast**
 
 🎓 *Student at **SMK Negeri 1 Bantul** — Major in **Software Engineering (RPL)**.*  
 I build practical, end-to-end digital solutions: **UI → API → Database → Deployment**.
@@ -607,12 +702,12 @@ I build practical, end-to-end digital solutions: **UI → API → Database → D
 
 ---
 
-### `$ cat /about/profile.txt`
+### `$ cat ~/about/profile.txt`
 
 <div align="center">
 
-🎓 <b>Student at SMK N 1 Bantul</b> — Major in <b>Software Engineering (RPL)</b>  
-💡 Focus: <b>Fullstack Web Development</b>, <b>Backend Architecture</b>, and fundamentals of <b>Cybersecurity & AI</b>  
+🎓 <b>Student at SMK Negeri 1 Bantul</b> — Major in <b>Software Engineering (RPL)</b>  
+💡 Focus: <b>Full-Stack Web Development</b>, <b>Backend Architecture</b>, and fundamentals of <b>Cybersecurity & AI</b>  
 🧩 Enjoy building end-to-end applications: <b>UI</b> → <b>API</b> → <b>Database</b> → <b>Deployment</b>  
 📌 Work style: <b>fast learner</b>, <b>organized</b>, <b>consistent</b>, with strong interest in documentation and clean code  
 🧐 Fun fact: <b>I love chicken noodle soup (mie ayam)</b> 🍜
@@ -620,7 +715,7 @@ I build practical, end-to-end digital solutions: **UI → API → Database → D
 </div>
 
 #### 🔭 Current Learning Focus
-- 🔭 **Fullstack Mini-Projects:** Building portfolio projects with public repositories and well-structured READMEs
+- 🔭 **Full-Stack Mini-Projects:** Building portfolio projects with public repositories and well-structured READMEs
 - 🧠 **Backend Mastery:** Deepening skills in REST API design, JWT/OAuth authentication, and database optimization
 - 🛡️ **Cybersecurity:** Learning web application security fundamentals, OWASP Top 10, and vulnerability assessment
 - 🤖 **AI Engineering & IoT:** Exploring agentic workflows, RAG, and sensor integrations
@@ -746,7 +841,9 @@ def make_preview():
 def main():
     stats, languages, days, live = load_live_data()
     print("Profile source status:", live)
-    make_hero_gif(stats, live)
+    avatar_img = fetch_github_avatar(stats.get("avatar_url"))
+    make_hero_gif(stats, live, avatar_img)
+    make_ascii_orbit_gif(avatar_img)
     make_projects_svg()
     make_languages_svg(languages, live)
     make_activity_svg(stats, days, live)
