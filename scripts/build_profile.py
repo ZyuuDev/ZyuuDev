@@ -15,10 +15,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
@@ -100,6 +101,7 @@ def load_live_data():
             "followers": int(user.get("followers", 0)),
             "following": int(user.get("following", 0)),
             "stars": stars,
+            "avatar_url": user.get("avatar_url"),
         })
         live["profile"] = True
 
@@ -296,6 +298,9 @@ def font(size):
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationMono-Regular.ttf",
         "DejaVuSansMono.ttf",
+        "C:/Windows/Fonts/consola.ttf",
+        "C:/Windows/Fonts/cascadiamono.ttf",
+        "C:/Windows/Fonts/cour.ttf",
     ]
     for path in candidates:
         try:
@@ -303,6 +308,67 @@ def font(size):
         except OSError:
             continue
     return ImageFont.load_default()
+
+
+def fetch_github_avatar(avatar_url: str | None = None) -> Image.Image | None:
+    """Fetch the GitHub profile avatar image for ASCII rendering."""
+    urls = []
+    if avatar_url:
+        urls.append(avatar_url)
+    urls.append(f"https://github.com/{USERNAME}.png?size=460")
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ZyuuDev-Profile-Builder"})
+            with urllib.request.urlopen(req, timeout=18) as resp:
+                data = resp.read()
+            return Image.open(BytesIO(data)).convert("RGB")
+        except Exception as exc:
+            print(f"Avatar fetch failed for {url}: {exc}")
+    return None
+
+
+def prepare_avatar_grid(avatar_img: Image.Image, cols: int = 74, rows: int = 42):
+    """Convert avatar image into a precomputed (ch_idx, r, g, b, lum) grid."""
+    img = avatar_img.copy()
+    img = ImageEnhance.Brightness(img).enhance(1.16)
+    img = ImageEnhance.Contrast(img).enhance(1.18)
+    img = ImageEnhance.Color(img).enhance(1.26)
+    img = ImageEnhance.Sharpness(img).enhance(1.25)
+    small = img.resize((cols, rows), Image.Resampling.LANCZOS)
+    pixels = small.load()
+
+    ramp = " .,:;+*?%S#@"
+    max_idx = len(ramp) - 1
+    grid = []
+    corner_r = 4.0
+    for ri in range(rows):
+        row = []
+        for ci in range(cols):
+            # Softly round the 4 outer corners of the ASCII portrait.
+            dx = 0.0
+            dy = 0.0
+            if ci < corner_r and ri < corner_r:
+                dx, dy = corner_r - ci, corner_r - ri
+            elif ci >= cols - corner_r and ri < corner_r:
+                dx, dy = ci - (cols - 1 - corner_r), corner_r - ri
+            elif ci < corner_r and ri >= rows - corner_r:
+                dx, dy = corner_r - ci, ri - (rows - 1 - corner_r)
+            elif ci >= cols - corner_r and ri >= rows - corner_r:
+                dx, dy = ci - (cols - 1 - corner_r), ri - (rows - 1 - corner_r)
+            if dx * dx + dy * dy > corner_r * corner_r:
+                row.append(None)
+                continue
+
+            r, g, b = pixels[ci, ri]
+            lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+            # Keep dark tones legible on the terminal card without harsh noise.
+            if lum < 0.05:
+                idx = 1 if (ci + ri) % 2 == 0 else 0
+            else:
+                idx = min(max_idx, max(1, int((lum ** 0.78) * max_idx)))
+            row.append((idx, r, g, b, lum))
+        grid.append(row)
+    return grid, ramp
 
 
 def torus_ascii(frame_index, cols=47, rows=25):
@@ -357,11 +423,18 @@ def make_hero_gif(stats, live):
     c = COLORS
     f_small = font(16)
     f_body = font(18)
-    f_bold = font(18)
     f_title = font(20)
-    f_ascii = font(11)
+    f_ascii_avatar = font(10)
+    f_ascii_fallback = font(11)
 
-    for frame_no in range(48):
+    avatar_img = fetch_github_avatar(stats.get("avatar_url"))
+    avatar_grid, avatar_ramp = (
+        prepare_avatar_grid(avatar_img, cols=74, rows=42) if avatar_img else (None, "")
+    )
+    total_frames = 24 if avatar_grid else 48
+    frame_duration = 100 if avatar_grid else 95
+
+    for frame_no in range(total_frames):
         im = Image.new("RGB", (W, H), bg)
         d = ImageDraw.Draw(im)
         # Outer terminal window.
@@ -372,20 +445,64 @@ def make_hero_gif(stats, live):
             d.ellipse((x-7, 17, x+7, 31), fill=color)
         d.text((110, 16), "zyuudev  /  README.md  /  terminal profile", font=f_small, fill=c["muted"])
         d.text((43, 82), "zyuudev@github:~$ neofetch", font=f_body, fill=c["blue"])
-        # ASCII artwork left column.
-        lines, shading = torus_ascii(frame_no)
-        char_w = 7.2
-        char_h = 16
-        start_x = 46
-        start_y = 142
-        for ri, row in enumerate(shading):
-            for ci, (ch, lum) in enumerate(row):
-                if ch == " ":
-                    continue
-                intensity = int(95 + 145*lum)
-                green = (max(25, int(intensity*0.34)), min(255, intensity), max(45, int(intensity*0.52)))
-                d.text((start_x + ci*char_w, start_y + ri*char_h), ch, font=f_ascii, fill=green)
+
+        # ASCII artwork left column (GitHub profile avatar in full-color RGB ASCII).
+        if avatar_grid:
+            char_w = 6.2
+            char_h = 10.4
+            start_x = 68
+            start_y = 126
+            phase = frame_no / total_frames
+            rows_n = len(avatar_grid)
+            scan_y = phase * (rows_n + 16) - 8.0
+            max_idx = len(avatar_ramp) - 1
+
+            for ri, row in enumerate(avatar_grid):
+                # Soft Gaussian scanline sweep from top to bottom.
+                dist = abs(ri - scan_y)
+                scan_boost = math.exp(-(dist * dist) / 7.5)
+                crt_row = 0.93 if (ri % 2 == 1) else 1.0
+
+                for ci, cell in enumerate(row):
+                    if cell is None:
+                        continue
+                    base_idx, r, g, b, lum = cell
+                    if base_idx == 0 and scan_boost < 0.25:
+                        continue
+
+                    # Subtle diagonal shimmer on highlights + scanline glow.
+                    shimmer = 1.0 + (0.09 * lum) * math.sin(2.0 * math.pi * phase + ci * 0.11 + ri * 0.16)
+                    gain = crt_row * shimmer + 0.32 * scan_boost
+                    # Slight cool cyan/lavender tint on the scanline wave.
+                    rr = min(255, int(r * gain + 26 * scan_boost * (0.35 + lum)))
+                    gg = min(255, int(g * gain + 34 * scan_boost * (0.35 + lum)))
+                    bb = min(255, int(b * gain + 48 * scan_boost * (0.35 + lum)))
+
+                    idx = base_idx
+                    if scan_boost > 0.45 and idx > 0:
+                        idx = min(max_idx, idx + 1)
+                    ch = avatar_ramp[idx]
+                    if ch != " ":
+                        d.text((start_x + ci * char_w, start_y + ri * char_h), ch, font=f_ascii_avatar, fill=(rr, gg, bb))
+        else:
+            lines, shading = torus_ascii(frame_no)
+            char_w = 7.2
+            char_h = 16
+            start_x = 46
+            start_y = 142
+            for ri, row in enumerate(shading):
+                for ci, (ch, lum) in enumerate(row):
+                    if ch == " ":
+                        continue
+                    intensity = int(95 + 145*lum)
+                    green = (max(25, int(intensity*0.34)), min(255, intensity), max(45, int(intensity*0.52)))
+                    d.text((start_x + ci*char_w, start_y + ri*char_h), ch, font=f_ascii_fallback, fill=green)
+
         d.text((45, 585), "zyuudev@github:~$", font=f_body, fill=c["blue"])
+        # Blinking terminal block cursor.
+        if (frame_no % 12) < 7:
+            cursor_x = 45 + d.textbbox((0, 0), "zyuudev@github:~$ ", font=f_body)[2]
+            d.rectangle((cursor_x, 588, cursor_x + 10, 606), fill=c["green"])
         # vertical divider
         d.line((600, 122, 600, 590), fill=c["border"], width=2)
 
@@ -441,9 +558,9 @@ def make_hero_gif(stats, live):
             d.text((rx+430, y), str(right_val), font=f_small, fill=c["text"])
         if not live.get("profile"):
             d.text((rx, 604), "preview metrics from reference image  •  auto-refresh on workflow", font=font(12), fill=c["muted"])
-        frames.append(im.convert("P", palette=Image.Palette.ADAPTIVE, colors=160))
+        frames.append(im.convert("P", palette=Image.Palette.ADAPTIVE, colors=256))
 
-    frames[0].save(ASSETS / "hero-terminal.gif", save_all=True, append_images=frames[1:], duration=95, loop=0, optimize=True, disposal=2)
+    frames[0].save(ASSETS / "hero-terminal.gif", save_all=True, append_images=frames[1:], duration=frame_duration, loop=0, optimize=True, disposal=2)
 
 
 def make_readme():
