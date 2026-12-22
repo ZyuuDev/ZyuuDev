@@ -8,13 +8,13 @@
 <rect x="48" y="120" width="22" height="22" rx="5" fill="#e7d35b"/>
 <text x="85" y="138" fill="#d6dee6" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="17" font-weight="700" text-anchor="start">JavaScript</text>
 <rect x="270" y="123" width="760" height="17" rx="8" fill="#313a45"/>
-<rect x="270" y="123" width="509" height="17" rx="8" fill="#e7d35b"/>
-<text x="1085" y="138" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="16" font-weight="700" text-anchor="end">67%</text>
+<rect x="270" y="123" width="502" height="17" rx="8" fill="#e7d35b"/>
+<text x="1085" y="138" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="16" font-weight="700" text-anchor="end">66%</text>
 <rect x="48" y="159" width="22" height="22" rx="5" fill="#67d5d0"/>
 <text x="85" y="177" fill="#d6dee6" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="17" font-weight="700" text-anchor="start">TypeScript</text>
 <rect x="270" y="162" width="760" height="17" rx="8" fill="#313a45"/>
-<rect x="270" y="162" width="68" height="17" rx="8" fill="#67d5d0"/>
-<text x="1085" y="177" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="16" font-weight="700" text-anchor="end">9%</text>
+<rect x="270" y="162" width="76" height="17" rx="8" fill="#67d5d0"/>
+<text x="1085" y="177" fill="#74818d" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="16" font-weight="700" text-anchor="end">10%</text>
 <rect x="48" y="198" width="22" height="22" rx="5" fill="#68a9ff"/>
 <text x="85" y="216" fill="#d6dee6" font-family="DejaVu Sans Mono, ui-monospace, monospace" font-size="17" font-weight="700" text-anchor="start">Dart</text>
 <rect x="270" y="201" width="760" height="17" rx="8" fill="#313a45"/>
